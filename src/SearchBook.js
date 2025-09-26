@@ -14,33 +14,32 @@ class SearchBook extends Component{
     }
     //搜索书本
     searchBook(query){//传入输入的query值
-        const{resBook} = this.props;//获取传递的book状态
-        let searchTxt = query//获取输入的input值
-        this.setState({query})//改变当前的query 状态
-        this.setState({searchstate:'searching'})
-        if(searchTxt===''){
-            this.setState({books:[]});
-            this.setState({searchstate:'nostart'})
-            return
-        }
-        BooksAPI.search(searchTxt,10).then((books)=>{//搜索书库
-            if(books && books.length){
-                let resFbooks = books;
-                let checkbooks = resFbooks.map((book)=>{//遍历books
-                    let setshelf;
-                        resBook.map((resBook)=>{//设置搜索到的书的状态
-                            if(resBook.id === book.id){
-                                setshelf = resBook;
-                            }
-                        })
-                    book.shelf = setshelf ? setshelf.shelf:'none'//如果为真 则设置为setshelf的状态，如果为false则将状态设置为none
-                    return book;
-                })
-                this.setState({books:checkbooks})
-                this.setState({searchstate:'searcchdown'})
-            }
-        })
+        const { resBook } = this.props; //获取传递的book状态
+        const searchTxt = query; //获取输入的input值
 
+        this.setState({ query: searchTxt, searchstate: 'searching' });
+
+        if(searchTxt === ''){
+            this.setState({ books: [], searchstate: 'nostart' });
+            return;
+        }
+
+        BooksAPI.search(searchTxt, 20).then((searchedBooks) => { //搜索书库
+            if (Array.isArray(searchedBooks) && searchedBooks.length > 0) {
+                // Create a lookup map for faster shelf checking
+                const shelfMap = new Map(resBook.map(book => [book.id, book.shelf]));
+
+                const checkbooks = searchedBooks.map((book) => {
+                    book.shelf = shelfMap.get(book.id) || 'none';
+                    return book;
+                });
+
+                this.setState({ books: checkbooks, searchstate: 'searchdown' });
+            } else {
+                // Handle cases where search returns no results or an error
+                this.setState({ books: [], searchstate: 'searchdown' });
+            }
+        });
     }
 
     render(){
@@ -63,14 +62,17 @@ class SearchBook extends Component{
                             <div className="sk-cube3 sk-cube"></div>
                         </div>
                     )}
-                    {this.state.searchstate==='searcchdown' &&(
+                    {this.state.searchstate === 'searchdown' && books.length > 0 && (
                         <ol className="books-grid">
-                            {
-                                books.map((book)=>(
-                                    <BookContent key={book.id} book={book} updateBook={updateBook}/>
-                                ))
-                            }
+                            {books.map((book) => (
+                                <BookContent key={book.id} book={book} updateBook={updateBook} />
+                            ))}
                         </ol>
+                    )}
+                    {this.state.searchstate === 'searchdown' && books.length === 0 && (
+                        <div className="search-results-empty">
+                            <p>No books found matching your query.</p>
+                        </div>
                     )}
                 </div>
             </div>
